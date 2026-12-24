@@ -1,0 +1,134 @@
+import Foundation
+import XCTest
+@testable import FinControl
+
+private final class StubURLProtocol: URLProtocol {
+    static var handler: ((URLRequest) -> Data)?
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let request = request as URLRequest?,
+              let handler = Self.handler,
+              let data = Optional(handler(request)),
+              let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: 200,
+                httpVersion: nil,
+                headerFields: ["Content-Type": "application/json"]
+              ) else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
+            return
+        }
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: data)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
+}
+
+final class FinControlTests: XCTestCase {
+    @MainActor
+    func testDemoAuthenticationAndBalanceWorkOffline() async {
+        UserDefaults.standard.removeObject(forKey: "demoTransactions")
+        let store = AppStore()
+        store.enterDemo()
+
+        XCTAssertTrue(store.isAuthenticated)
+        XCTAssertTrue(store.demoMode)
+        XCTAssertEqual(store.income, 2_450, accuracy: 0.001)
+        XCTAssertEqual(store.expenses, 1_325.15, accuracy: 0.001)
+        XCTAssertEqual(store.balance, 1_124.85, accuracy: 0.001)
+        XCTAssertEqual(SpanishFormat.locale.identifier, "es_ES")
+        XCTAssertTrue(SpanishFormat.money(1234.5).contains("€"))
+    }
+
+    func testServerRequiresHTTPS() throws {
+        let client = try makeClient()
+        XCTAssertThrowsError(try client.setBaseURL("http://server.example"))
+        XCTAssertNoThrow(try client.setBaseURL("https://my-server.example"))
+        XCTAssertEqual(client.baseURL, "https://my-server.example")
+        UserDefaults.standard.removeObject(forKey: "serverURL")
+    }
+
+    func testAuthenticationRoutesAndJSONSchemas() async throws {
+        var requests: [URLRequest] = []
+        StubURLProtocol.handler = { request in
+            requests.append(request)
+            return Data(#"{"success":true,"message":"ok"}"#.utf8)
+        }
+        defer { StubURLProtocol.handler = nil }
+
+        let client = try makeClient()
+        try await client.loginStepOne(username: "persona@example.es", password: "example-password")
+        try await client.loginStepTwo(username: "persona@example.es", code: "123456")
+
+        XCTAssertEqual(requests.map { $0.url?.path }, [
+            "/api/auth/login/step1",
+            "/api/auth/login/step2"
+        ])
+        XCTAssertEqual(requests.map(\.httpMethod), ["POST", "POST"])
+        let first = try XCTUnwrap(requests[0].httpBody)
+        let firstJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: first) as? [String: String])
+        XCTAssertEqual(firstJSON["username"], "persona@example.es")
+        XCTAssertEqual(firstJSON["password"], "example-password")
+        let second = try XCTUnwrap(requests[1].httpBody)
+        let secondJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: second) as? [String: String])
+        XCTAssertEqual(secondJSON["code"], "123456")
+        UserDefaults.standard.removeObject(forKey: "serverURL")
+    }
+
+    func testMovementURLsAndConflictSafePayload() async throws {
+        var requests: [URLRequest] = []
+        StubURLProtocol.handler = { request in
+            requests.append(request)
+            return Data("[]".utf8)
+        }
+        defer { StubURLProtocol.handler = nil }
+
+        let client = try makeClient()
+        _ = try await client.transactions(year: 2026)
+        let existing = TransactionSyncItem(id: 12, mes: 2, item: "Alquiler", tipo: "Despesa", categoria: "Casa", valor: 800, pago: true)
+        let created = TransactionSyncItem(id: nil, mes: 3, item: "Compra", tipo: "Despesa", categoria: "Hogar", valor: 25.5, pago: false)
+        _ = try await client.synchronize(year: 2026, expected: [existing], transactions: [existing, created])
+
+        XCTAssertEqual(requests[0].url?.path, "/api/transactions")
+        XCTAssertEqual(URLComponents(url: try XCTUnwrap(requests[0].url), resolvingAgainstBaseURL: false)?.queryItems, [
+            URLQueryItem(name: "ano", value: "2026")
+        ])
+        XCTAssertEqual(requests[1].url?.path, "/api/transactions/sync")
+        XCTAssertEqual(URLComponents(url: try XCTUnwrap(requests[1].url), resolvingAgainstBaseURL: false)?.queryItems, [
+            URLQueryItem(name: "ano", value: "2026")
+        ])
+        let body = try XCTUnwrap(requests[1].httpBody)
+        let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        XCTAssertEqual((payload["expected"] as? [[String: Any]])?.count, 1)
+        XCTAssertEqual((payload["transactions"] as? [[String: Any]])?.count, 2)
+        UserDefaults.standard.removeObject(forKey: "serverURL")
+    }
+
+    @MainActor
+    func testDemoMovementsSaveLocallyWithoutAPI() async {
+        UserDefaults.standard.removeObject(forKey: "demoTransactions")
+        let store = AppStore()
+        store.enterDemo()
+        let originalCount = store.transactions.count
+        store.add(TransactionSyncItem(id: nil, mes: 3, item: "Café", tipo: "Gasto", categoria: "Ocio", valor: 4.2, pago: true))
+        await store.saveChanges()
+
+        XCTAssertEqual(store.transactions.count, originalCount + 1)
+        XCTAssertNil(store.errorMessage)
+        XCTAssertTrue(store.demoMode)
+        UserDefaults.standard.removeObject(forKey: "demoTransactions")
+    }
+
+    private func makeClient() throws -> APIClient {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [StubURLProtocol.self]
+        let client = APIClient(session: URLSession(configuration: configuration))
+        try client.setBaseURL("https://server.example")
+        return client
+    }
+}
