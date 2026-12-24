@@ -102,7 +102,11 @@ final class AppStore: ObservableObject {
         errorMessage = nil
         if let data = UserDefaults.standard.data(forKey: demoStorageKey),
            let saved = try? JSONDecoder().decode([TransactionRecord].self, from: data) {
-            transactions = saved
+            transactions = saved.map { record in
+                var copy = record
+                copy.ano = year
+                return copy
+            }
         } else {
             let currentYear = year
             transactions = [
@@ -113,6 +117,7 @@ final class AppStore: ObservableObject {
                 TransactionRecord(id: -105, ano: currentYear, mes: 2, item: "Ahorro mensual", tipo: "Ahorro", categoria: "Ahorro", valor: 300, pago: true)
             ]
         }
+        originalTransactions = transactions
     }
 
     func loadTransactions(discardingLocalChanges: Bool = false) async {
