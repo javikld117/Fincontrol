@@ -45,6 +45,8 @@ final class FinControlTests: XCTestCase {
         XCTAssertEqual(store.expenses, 1_325.15, accuracy: 0.001)
         XCTAssertEqual(store.balance, 1_124.85, accuracy: 0.001)
         XCTAssertEqual(SpanishFormat.locale.identifier, "es_ES")
+        XCTAssertEqual(AppStore.monthNames.count, 12)
+        XCTAssertEqual(AppStore.monthNames.first, "Enero")
         XCTAssertTrue(SpanishFormat.money(1234.5).contains("€"))
         XCTAssertEqual(try XCTUnwrap(SpanishFormat.parseMoney("1.234,50")), 1_234.5, accuracy: 0.001)
     }
