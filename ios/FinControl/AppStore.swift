@@ -50,6 +50,8 @@ final class AppStore: ObservableObject {
     private let demoStorageKey = "demoTransactions"
 
     var canSave: Bool { demoMode || (isAuthenticated && hasCompleteServerSnapshot && !isLoading) }
+    var canEdit: Bool { demoMode || (isAuthenticated && hasCompleteServerSnapshot) }
+    var hasUnsavedChanges: Bool { transactions != originalTransactions }
     var summary: FinancialSummary { FinancialSummary.calculate(transactions) }
     var income: Double { summary.income }
     var expenses: Double { summary.expenses }
@@ -113,7 +115,11 @@ final class AppStore: ObservableObject {
         }
     }
 
-    func loadTransactions() async {
+    func loadTransactions(discardingLocalChanges: Bool = false) async {
+        if hasUnsavedChanges && !discardingLocalChanges {
+            errorMessage = "Tienes cambios sin guardar. Guárdalos o confirma que quieres descartarlos antes de recargar."
+            return
+        }
         guard !demoMode else {
             if let data = UserDefaults.standard.data(forKey: demoStorageKey),
                let saved = try? JSONDecoder().decode([TransactionRecord].self, from: data) {
@@ -123,6 +129,8 @@ final class AppStore: ObservableObject {
                     return copy
                 }
             }
+            originalTransactions = transactions
+            errorMessage = nil
             return
         }
         guard api.isConfigured else {
@@ -147,6 +155,10 @@ final class AppStore: ObservableObject {
     }
 
     func add(_ input: TransactionSyncItem) {
+        guard canEdit else {
+            errorMessage = "Carga los movimientos del servidor antes de añadir datos."
+            return
+        }
         let localID = -Int.random(in: 1_000...Int.max / 2)
         transactions.append(TransactionRecord(
             id: localID, ano: year, mes: input.mes, item: input.item,
@@ -156,6 +168,10 @@ final class AppStore: ObservableObject {
     }
 
     func remove(at offsets: IndexSet) {
+        guard canEdit else {
+            errorMessage = "Carga los movimientos del servidor antes de editar datos."
+            return
+        }
         transactions.remove(atOffsets: offsets)
     }
 
@@ -168,6 +184,7 @@ final class AppStore: ObservableObject {
             if let data = try? JSONEncoder().encode(transactions) {
                 UserDefaults.standard.set(data, forKey: demoStorageKey)
             }
+            originalTransactions = transactions
             errorMessage = nil
             return
         }
