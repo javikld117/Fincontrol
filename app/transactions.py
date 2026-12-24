@@ -252,6 +252,10 @@ def sincronizar_transacoes(
     este endpoint compara los datos cargados por el cliente con el estado
     actual y responde 409 si otra sesión los cambió.
     """
+    user = get_user_by_username(db, username)
+    if not user:
+        raise HTTPException(status_code=401, detail="Sesión no válida.")
+
     if any(not math.isfinite(item.valor) for item in payload.expected + payload.transactions):
         raise HTTPException(status_code=422, detail="Los importes deben ser finitos.")
 
@@ -298,11 +302,10 @@ def sincronizar_transacoes(
 
     # El snapshot incluye, para años futuros sin registros, filas virtuales
     # heredadas del año anterior. Solo se modifican/eliminan filas persistidas.
-    user = get_user_by_username(db, username)
     persisted = db.query(Transacao).filter(
         Transacao.ano == ano,
         Transacao.owner_id == user.id,
-    ).all() if user else []
+    ).all()
     persisted_by_id = {row.id: row for row in persisted}
 
     for row in persisted:
