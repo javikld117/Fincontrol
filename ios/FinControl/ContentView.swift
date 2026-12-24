@@ -184,8 +184,7 @@ struct MainView: View {
                 .alert("Cambios sin guardar", isPresented: $showDiscardAlert) {
                     Button("Descartar cambios", role: .destructive) {
                         if let pendingYear {
-                            store.year = pendingYear
-                            Task { await store.loadTransactions(discardingLocalChanges: true) }
+                            Task { await store.changeYear(to: pendingYear, discardingLocalChanges: true) }
                         }
                         pendingYear = nil
                     }
@@ -236,6 +235,11 @@ struct MainView: View {
                     }
                     Section {
                         Button("Cerrar sesión", role: .destructive) { Task { await store.logout() } }
+                            .disabled(store.hasUnsavedChanges)
+                        if store.hasUnsavedChanges {
+                            Text("Guarda o descarta los cambios antes de cerrar sesión.")
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
                     }
                 }
                 .navigationTitle("Ajustes")
@@ -260,8 +264,7 @@ struct MainView: View {
             pendingYear = target
             showDiscardAlert = true
         } else {
-            store.year = target
-            Task { await store.loadTransactions() }
+            Task { await store.changeYear(to: target) }
         }
     }
 
@@ -345,7 +348,7 @@ struct AddTransactionView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Guardar") {
-                        let value = Double(amount.replacingOccurrences(of: ",", with: ".")) ?? 0
+                        let value = SpanishFormat.parseMoney(amount) ?? 0
                         store.add(TransactionInput(ano: store.year, mes: month, item: item, tipo: type, categoria: category, valor: value, pago: paid))
                         dismiss()
                     }
