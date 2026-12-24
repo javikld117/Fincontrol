@@ -167,12 +167,12 @@ struct MainView: View {
                         if let error = store.errorMessage {
                             VStack(alignment: .leading, spacing: 8) {
                                 Text(error).font(.footnote).foregroundStyle(.red)
-                                if store.requiresReload {
-                                    Button("Recargar datos del servidor") {
+                                if store.requiresReload || store.hasUnsavedChanges {
+                                    Button("Descartar cambios y recargar") {
                                         pendingYear = store.year
                                         showDiscardAlert = true
                                     }
-                                        .font(.footnote.weight(.semibold))
+                                    .font(.footnote.weight(.semibold))
                                 }
                             }
                         }
@@ -208,16 +208,16 @@ struct MainView: View {
                 List {
                     Section {
                         ForEach(store.transactions) { transaction in TransactionRow(transaction: transaction) }
-                            .onDelete { offsets in store.transactions.remove(atOffsets: offsets) }
+                            .onDelete { offsets in store.remove(at: offsets) }
                     } header: {
                         Text("Movimientos de \(store.year)")
                     }
                 }
                 .navigationTitle("Movimientos")
                 .toolbar {
-                    ToolbarItem(placement: .topBarLeading) { EditButton() }
+                    ToolbarItem(placement: .topBarLeading) { EditButton().disabled(!store.canEdit) }
                     ToolbarItemGroup(placement: .topBarTrailing) {
-                        Button { showingAdd = true } label: { Image(systemName: "plus") }
+                        Button { showingAdd = true } label: { Image(systemName: "plus") }.disabled(!store.canEdit)
                         Button { Task { await store.saveChanges() } } label: { Image(systemName: "square.and.arrow.down") }
                             .disabled(!store.canSave)
                     }
