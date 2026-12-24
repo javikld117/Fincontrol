@@ -8,7 +8,7 @@ struct FinancialSummary: Equatable {
 
     static func calculate(_ records: [TransactionRecord]) -> FinancialSummary {
         let income = records.filter { Self.isIncome($0.tipo) }.reduce(0) { $0 + $1.valor }
-        let expenses = records.filter { !Self.isIncome($1.tipo) }.reduce(0) { $0 + $1.valor }
+        let expenses = records.filter { !Self.isIncome($0.tipo) }.reduce(0) { $0 + $1.valor }
         return FinancialSummary(income: income, expenses: expenses)
     }
 
@@ -117,7 +117,11 @@ final class AppStore: ObservableObject {
         guard !demoMode else {
             if let data = UserDefaults.standard.data(forKey: demoStorageKey),
                let saved = try? JSONDecoder().decode([TransactionRecord].self, from: data) {
-                transactions = saved
+                transactions = saved.map { record in
+                    var copy = record
+                    copy.ano = year
+                    return copy
+                }
             }
             return
         }
