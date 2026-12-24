@@ -179,7 +179,6 @@ struct MainView: View {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button { Task { await store.saveChanges() } } label: { Image(systemName: "square.and.arrow.down") }
                             .disabled(!store.canSave)
-                            .disabled(!store.canSave)
                             .accessibilityLabel("Guardar cambios")
                     }
                 }
@@ -202,6 +201,7 @@ struct MainView: View {
                     ToolbarItemGroup(placement: .topBarTrailing) {
                         Button { showingAdd = true } label: { Image(systemName: "plus") }
                         Button { Task { await store.saveChanges() } } label: { Image(systemName: "square.and.arrow.down") }
+                            .disabled(!store.canSave)
                     }
                 }
             }
