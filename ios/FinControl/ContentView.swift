@@ -134,10 +134,12 @@ struct MainView: View {
                         }
                         HStack {
                             Button { selectYear(store.year - 1) } label: { Image(systemName: "chevron.left") }
+                                .disabled(store.isLoading)
                             Spacer()
                             Text(String(store.year)).font(.headline)
                             Spacer()
                             Button { selectYear(store.year + 1) } label: { Image(systemName: "chevron.right") }
+                                .disabled(store.isLoading)
                         }
                         HStack(spacing: 12) {
                             MetricCard(title: "Ingresos", value: store.income, tint: .teal)
