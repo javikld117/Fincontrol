@@ -485,7 +485,7 @@ docker compose down
 
 ## Testes e Validações
 
-O projeto ainda **não possui testes automatizados**. Para verificar a sintaxe do código Python:
+O backend ainda não possui testes automatizados. O aplicativo nativo para iPhone inclui testes XCTest para saldo, autenticação, formato de URL, movimentos e conflitos de sincronização. O GitHub Actions compila e testa o simulador iOS sem assinatura. Para verificar a sintaxe do código Python:
 
 ```bash
 uv run python -m compileall app
@@ -520,7 +520,8 @@ uv run python -m compileall app
 | Método | Rota | Descrição |
 |---|---|---|
 | `GET` | `/api/transactions?ano=YYYY` | Lista lançamentos do ano |
-| `POST` | `/api/transactions/bulk-save?ano=YYYY` | Salva todos os lançamentos do ano |
+| `POST` | `/api/transactions/bulk-save?ano=YYYY` | Salva todos os lançamentos do ano (web) |
+| `POST` | `/api/transactions/sync?ano=YYYY` | Sincroniza snapshot com detecção de conflito (iPhone) |
 | `GET` | `/api/transactions/anos` | Lista anos com lançamentos |
 | `GET` | `/api/transactions/download` | Exporta CSV completo |
 | `POST` | `/api/transactions/upload` | Importa CSV (substitui dados) |
