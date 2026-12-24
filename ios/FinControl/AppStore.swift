@@ -1,29 +1,83 @@
 import Foundation
 import SwiftUI
 
+struct FinancialSummary: Equatable {
+    let income: Double
+    let expenses: Double
+    var balance: Double { income - expenses }
+
+    static func calculate(_ records: [TransactionRecord]) -> FinancialSummary {
+        let income = records.filter { Self.isIncome($0.tipo) }.reduce(0) { $0 + $1.valor }
+        let expenses = records.filter { !Self.isIncome($1.tipo) }.reduce(0) { $0 + $1.valor }
+        return FinancialSummary(income: income, expenses: expenses)
+    }
+
+    static func isIncome(_ type: String) -> Bool {
+        let normalized = type.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es-ES"))
+        return normalized == "receita" || normalized == "ingreso" || normalized == "ingresos" || normalized == "income"
+    }
+}
+
+enum SpanishFormat {
+    static let locale = Locale(identifier: "es-ES")
+
+    static func money(_ amount: Double) -> String {
+        let formatter = NumberFormatter()
+        formatter.locale = locale
+        formatter.numberStyle = .currency
+        formatter.currencyCode = "EUR"
+        formatter.currencySymbol = "€"
+        formatter.minimumFractionDigits = 2
+        formatter.maximumFractionDigits = 2
+        return formatter.string(from: NSNumber(value: amount)) ?? String(format: "%.2f €", amount)
+    }
+}
+
 @MainActor
 final class AppStore: ObservableObject {
     @Published var isAuthenticated = false
+    @Published var demoMode = false
     @Published var transactions: [TransactionRecord] = []
-    @Published var year = Calendar.current.component(.year, from: Date())
+    @Published var year = Calendar(identifier: .gregorian).component(.year, from: Date())
     @Published var isLoading = false
     @Published var errorMessage: String?
+    @Published var requiresReload = false
     @Published var serverURL = APIClient.shared.baseURL
 
     private let api = APIClient.shared
+    private var originalTransactions: [TransactionRecord] = []
+    private(set) var hasCompleteServerSnapshot = false
+    private let demoStorageKey = "demoTransactions"
+
+    var canSave: Bool { demoMode || (isAuthenticated && hasCompleteServerSnapshot && !isLoading) }
+    var summary: FinancialSummary { FinancialSummary.calculate(transactions) }
+    var income: Double { summary.income }
+    var expenses: Double { summary.expenses }
+    var balance: Double { summary.balance }
+
+    static let monthNames: [String] = [
+        "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+        "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+    ]
 
     func restoreSession() async {
-        guard !isAuthenticated else { return }
-        isAuthenticated = (try? await api.isAuthenticated()) ?? false
-        if isAuthenticated { await loadTransactions() }
+        guard api.isConfigured, !isAuthenticated else { return }
+        do {
+            isAuthenticated = try await api.isAuthenticated()
+            if isAuthenticated { await loadTransactions() }
+        } catch {
+            isAuthenticated = false
+        }
     }
 
     func setServerURL(_ value: String) throws {
         try api.setBaseURL(value)
         serverURL = api.baseURL
+        errorMessage = nil
     }
 
     func login(username: String, password: String) async throws {
+        guard api.isConfigured else { throw APIClientError.serverNotConfigured }
         isLoading = true
         defer { isLoading = false }
         try await api.loginStepOne(username: username, password: password)
@@ -33,47 +87,126 @@ final class AppStore: ObservableObject {
         isLoading = true
         defer { isLoading = false }
         try await api.loginStepTwo(username: username, code: code)
+        demoMode = false
         isAuthenticated = true
         await loadTransactions()
     }
 
+    func enterDemo() {
+        demoMode = true
+        isAuthenticated = true
+        hasCompleteServerSnapshot = false
+        requiresReload = false
+        errorMessage = nil
+        if let data = UserDefaults.standard.data(forKey: demoStorageKey),
+           let saved = try? JSONDecoder().decode([TransactionRecord].self, from: data) {
+            transactions = saved
+        } else {
+            let currentYear = year
+            transactions = [
+                TransactionRecord(id: -101, ano: currentYear, mes: 1, item: "Salario", tipo: "Ingreso", categoria: "Trabajo", valor: 2_450, pago: true),
+                TransactionRecord(id: -102, ano: currentYear, mes: 1, item: "Alquiler", tipo: "Gasto", categoria: "Vivienda", valor: 850, pago: true),
+                TransactionRecord(id: -103, ano: currentYear, mes: 1, item: "Compra semanal", tipo: "Gasto", categoria: "Alimentación", valor: 126.40, pago: true),
+                TransactionRecord(id: -104, ano: currentYear, mes: 2, item: "Factura de luz", tipo: "Gasto", categoria: "Hogar", valor: 48.75, pago: false),
+                TransactionRecord(id: -105, ano: currentYear, mes: 2, item: "Ahorro mensual", tipo: "Ahorro", categoria: "Ahorro", valor: 300, pago: true)
+            ]
+        }
+    }
+
     func loadTransactions() async {
+        guard !demoMode else {
+            if let data = UserDefaults.standard.data(forKey: demoStorageKey),
+               let saved = try? JSONDecoder().decode([TransactionRecord].self, from: data) {
+                transactions = saved
+            }
+            return
+        }
+        guard api.isConfigured else {
+            hasCompleteServerSnapshot = false
+            errorMessage = "Configura tu servidor HTTPS antes de conectar."
+            return
+        }
         isLoading = true
         defer { isLoading = false }
         do {
-            transactions = try await api.transactions(year: year).sorted {
-                $0.mes == $1.mes ? $0.item.localizedCompare($1.item) == .orderedAscending : $0.mes < $1.mes
-            }
+            let loaded = try await api.transactions(year: year)
+            let sorted = Self.sorted(loaded)
+            transactions = sorted
+            originalTransactions = sorted
+            hasCompleteServerSnapshot = true
+            requiresReload = false
             errorMessage = nil
-        } catch { errorMessage = error.localizedDescription }
+        } catch {
+            hasCompleteServerSnapshot = false
+            errorMessage = error.localizedDescription
+        }
     }
 
-    func add(_ input: TransactionInput) {
-        transactions.append(TransactionRecord(id: -Int.random(in: 1...900_000), ano: input.ano, mes: input.mes, item: input.item, tipo: input.tipo, categoria: input.categoria, valor: input.valor, pago: input.pago))
-        transactions.sort { $0.mes < $1.mes }
+    func add(_ input: TransactionSyncItem) {
+        let localID = -Int.random(in: 1_000...Int.max / 2)
+        transactions.append(TransactionRecord(
+            id: localID, ano: year, mes: input.mes, item: input.item,
+            tipo: input.tipo, categoria: input.categoria, valor: input.valor, pago: input.pago
+        ))
+        transactions = Self.sorted(transactions)
+    }
+
+    func remove(at offsets: IndexSet) {
+        transactions.remove(atOffsets: offsets)
     }
 
     func saveChanges() async {
+        guard canSave else {
+            errorMessage = "Recarga los movimientos del año antes de guardar."
+            return
+        }
+        if demoMode {
+            if let data = try? JSONEncoder().encode(transactions) {
+                UserDefaults.standard.set(data, forKey: demoStorageKey)
+            }
+            errorMessage = nil
+            return
+        }
+
         isLoading = true
         defer { isLoading = false }
+        let expected = originalTransactions.map { record in
+            TransactionSyncItem(id: record.id, mes: record.mes, item: record.item, tipo: record.tipo, categoria: record.categoria, valor: record.valor, pago: record.pago)
+        }
+        let desired = transactions.map { record in
+            TransactionSyncItem(id: record.id > 0 ? record.id : nil, mes: record.mes, item: record.item, tipo: record.tipo, categoria: record.categoria, valor: record.valor, pago: record.pago)
+        }
+
         do {
-            let payload = transactions.map {
-                TransactionInput(ano: year, mes: $0.mes, item: $0.item, tipo: $0.tipo, categoria: $0.categoria, valor: $0.valor, pago: $0.pago)
-            }
-            transactions = try await api.save(payload, year: year)
+            let saved = try await api.synchronize(year: year, expected: expected, transactions: desired)
+            let sorted = Self.sorted(saved)
+            transactions = sorted
+            originalTransactions = sorted
+            hasCompleteServerSnapshot = true
+            requiresReload = false
             errorMessage = nil
-        } catch { errorMessage = error.localizedDescription }
+        } catch let error as APIClientError {
+            if case .conflict = error { requiresReload = true }
+            errorMessage = error.localizedDescription
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 
     func logout() async {
-        await api.logout()
+        if !demoMode { await api.logout() }
         isAuthenticated = false
+        demoMode = false
+        hasCompleteServerSnapshot = false
+        originalTransactions = []
         transactions = []
     }
 
-    var income: Double { transactions.filter { $0.tipo.lowercased().contains("receita") }.reduce(0) { $0 + $1.valor } }
-    var expenses: Double { transactions.filter { !$0.tipo.lowercased().contains("receita") }.reduce(0) { $0 + $1.valor } }
-    var balance: Double { income - expenses }
-
-    static let monthNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
+    private static func sorted(_ records: [TransactionRecord]) -> [TransactionRecord] {
+        records.sorted {
+            $0.mes == $1.mes
+                ? $0.item.localizedCompare($1.item) == .orderedAscending
+                : $0.mes < $1.mes
+        }
+    }
 }
