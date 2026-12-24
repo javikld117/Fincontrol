@@ -8,6 +8,7 @@ struct FinControlApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(store)
+                .environment(\.locale, SpanishFormat.locale)
                 .preferredColorScheme(.light)
         }
     }
