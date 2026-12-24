@@ -3,24 +3,27 @@ import XCTest
 @testable import FinControl
 
 private final class StubURLProtocol: URLProtocol {
-    static var handler: ((URLRequest) -> Data)?
+    static var handler: ((URLRequest) -> (Int, Data))?
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
         guard let handler = Self.handler,
-              let url = request.url,
-              let response = HTTPURLResponse(
-                url: url,
-                statusCode: 200,
-                httpVersion: nil,
-                headerFields: ["Content-Type": "application/json"]
-              ) else {
+              let url = request.url else {
             client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
             return
         }
-        let data = handler(request)
+        let (statusCode, data) = handler(request)
+        guard let response = HTTPURLResponse(
+            url: url,
+            statusCode: statusCode,
+            httpVersion: nil,
+            headerFields: ["Content-Type": "application/json"]
+        ) else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
+            return
+        }
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: data)
         client?.urlProtocolDidFinishLoading(self)
@@ -57,7 +60,7 @@ final class FinControlTests: XCTestCase {
         var requests: [URLRequest] = []
         StubURLProtocol.handler = { request in
             requests.append(request)
-            return Data(#"{"success":true,"message":"ok"}"#.utf8)
+            return (200, Data(#"{"success":true,"message":"ok"}"#.utf8))
         }
         defer { StubURLProtocol.handler = nil }
 
@@ -69,7 +72,7 @@ final class FinControlTests: XCTestCase {
             "/api/auth/login/step1",
             "/api/auth/login/step2"
         ])
-        XCTAssertEqual(requests.map(\.httpMethod), ["POST", "POST"])
+        XCTAssertEqual(requests.map { $0.httpMethod ?? "" }, ["POST", "POST"])
         let first = try XCTUnwrap(requests[0].httpBody)
         let firstJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: first) as? [String: String])
         XCTAssertEqual(firstJSON["username"], "persona@example.es")
@@ -84,7 +87,7 @@ final class FinControlTests: XCTestCase {
         var requests: [URLRequest] = []
         StubURLProtocol.handler = { request in
             requests.append(request)
-            return Data("[]".utf8)
+            return (200, Data("[]".utf8))
         }
         defer { StubURLProtocol.handler = nil }
 
@@ -106,6 +109,7 @@ final class FinControlTests: XCTestCase {
         let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
         XCTAssertEqual((payload["expected"] as? [[String: Any]])?.count, 1)
         XCTAssertEqual((payload["transactions"] as? [[String: Any]])?.count, 2)
+        XCTAssertEqual(payload["confirm_delete_all"] as? Bool, false)
         UserDefaults.standard.removeObject(forKey: "serverURL")
     }
 
@@ -122,6 +126,26 @@ final class FinControlTests: XCTestCase {
         XCTAssertNil(store.errorMessage)
         XCTAssertTrue(store.demoMode)
         UserDefaults.standard.removeObject(forKey: "demoTransactions")
+    }
+
+
+    func testSyncConflictIsSurfacedWithoutRetryingAsAReplacement() async throws {
+        StubURLProtocol.handler = { _ in
+            (409, Data(#"{"detail":"Los movimientos cambiaron en el servidor."}"#.utf8))
+        }
+        defer { StubURLProtocol.handler = nil }
+
+        let client = try makeClient()
+        do {
+            _ = try await client.synchronize(year: 2026, expected: [], transactions: [])
+            XCTFail("Un conflicto del servidor no debe aceptarse como guardado.")
+        } catch let error as APIClientError {
+            guard case .conflict(let message) = error else {
+                return XCTFail("Se esperaba un error de conflicto, llegó: \\(error)")
+            }
+            XCTAssertTrue(message.contains("cambiaron"))
+        }
+        UserDefaults.standard.removeObject(forKey: "serverURL")
     }
 
     private func makeClient() throws -> APIClient {
