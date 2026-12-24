@@ -246,6 +246,14 @@ struct MainView: View {
         .tint(.teal)
         .sheet(isPresented: $showingAdd) { AddTransactionView() }
         .sheet(isPresented: $showServerSettings) { ServerSettingsView().presentationDetents([.medium]) }
+        .alert("Eliminar todos los movimientos", isPresented: $store.requiresDeleteAllConfirmation) {
+            Button("Eliminar todos", role: .destructive) {
+                Task { await store.saveChanges(confirmDeleteAll: true) }
+            }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("Esta acción eliminará todos los movimientos de este año en el servidor. No se puede deshacer.")
+        }
     }
     private func selectYear(_ target: Int) {
         if store.hasUnsavedChanges {
