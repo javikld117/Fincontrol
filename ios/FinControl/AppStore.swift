@@ -29,7 +29,15 @@ enum SpanishFormat {
         formatter.currencySymbol = "€"
         formatter.minimumFractionDigits = 2
         formatter.maximumFractionDigits = 2
-        return formatter.string(from: NSNumber(value: amount)) ?? String(format: "%.2f €", amount)
+        return formatter.string(from: NSNumber(value: amount)) ?? "0,00 €"
+    }
+
+    static func parseMoney(_ text: String) -> Double? {
+        let formatter = NumberFormatter()
+        formatter.locale = locale
+        formatter.numberStyle = .decimal
+        formatter.isLenient = false
+        return formatter.number(from: text.trimmingCharacters(in: .whitespacesAndNewlines))?.doubleValue
     }
 }
 
@@ -119,6 +127,16 @@ final class AppStore: ObservableObject {
             ]
         }
         originalTransactions = transactions
+    }
+
+    func changeYear(to target: Int, discardingLocalChanges: Bool = false) async {
+        guard !hasUnsavedChanges || discardingLocalChanges else {
+            errorMessage = "Guarda los cambios o confirma que quieres descartarlos antes de cambiar de año."
+            return
+        }
+        year = target
+        hasCompleteServerSnapshot = false
+        await loadTransactions(discardingLocalChanges: discardingLocalChanges)
     }
 
     func loadTransactions(discardingLocalChanges: Bool = false) async {
