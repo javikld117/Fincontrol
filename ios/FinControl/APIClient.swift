@@ -24,6 +24,12 @@ struct TransactionSyncItem: Codable, Equatable {
 struct TransactionSyncPayload: Encodable {
     var expected: [TransactionSyncItem]
     var transactions: [TransactionSyncItem]
+    var confirmDeleteAll: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case expected, transactions
+        case confirmDeleteAll = "confirm_delete_all"
+    }
 }
 
 private struct AuthStatus: Decodable { let authenticated: Bool }
@@ -155,8 +161,8 @@ final class APIClient {
         )
     }
 
-    func synchronize(year: Int, expected: [TransactionSyncItem], transactions: [TransactionSyncItem]) async throws -> [TransactionRecord] {
-        let payload = TransactionSyncPayload(expected: expected, transactions: transactions)
+    func synchronize(year: Int, expected: [TransactionSyncItem], transactions: [TransactionSyncItem], confirmDeleteAll: Bool = false) async throws -> [TransactionRecord] {
+        let payload = TransactionSyncPayload(expected: expected, transactions: transactions, confirmDeleteAll: confirmDeleteAll)
         return try await send(
             "/api/transactions/sync",
             method: "POST",
