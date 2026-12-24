@@ -110,6 +110,8 @@ struct MainView: View {
     @State private var showingAdd = false
     @State private var tab = 0
     @State private var showServerSettings = false
+    @State private var pendingYear: Int?
+    @State private var showDiscardAlert = false
 
     var body: some View {
         TabView(selection: $tab) {
@@ -127,14 +129,15 @@ struct MainView: View {
                                 Image(systemName: "plus").font(.headline).padding(12)
                                     .background(Color.teal.opacity(0.12), in: Circle())
                             }
+                            .disabled(!store.canEdit)
                             .accessibilityLabel("Añadir movimiento")
                         }
                         HStack {
-                            Button { store.year -= 1; Task { await store.loadTransactions() } } label: { Image(systemName: "chevron.left") }
+                            Button { selectYear(store.year - 1) } label: { Image(systemName: "chevron.left") }
                             Spacer()
                             Text(String(store.year)).font(.headline)
                             Spacer()
-                            Button { store.year += 1; Task { await store.loadTransactions() } } label: { Image(systemName: "chevron.right") }
+                            Button { selectYear(store.year + 1) } label: { Image(systemName: "chevron.right") }
                         }
                         HStack(spacing: 12) {
                             MetricCard(title: "Ingresos", value: store.income, tint: .teal)
@@ -165,7 +168,10 @@ struct MainView: View {
                             VStack(alignment: .leading, spacing: 8) {
                                 Text(error).font(.footnote).foregroundStyle(.red)
                                 if store.requiresReload {
-                                    Button("Recargar datos del servidor") { Task { await store.loadTransactions() } }
+                                    Button("Recargar datos del servidor") {
+                                        pendingYear = store.year
+                                        showDiscardAlert = true
+                                    }
                                         .font(.footnote.weight(.semibold))
                                 }
                             }
@@ -175,6 +181,18 @@ struct MainView: View {
                 }
                 .background(Color(uiColor: .systemGroupedBackground))
                 .refreshable { await store.loadTransactions() }
+                .alert("Cambios sin guardar", isPresented: $showDiscardAlert) {
+                    Button("Descartar cambios", role: .destructive) {
+                        if let pendingYear {
+                            store.year = pendingYear
+                            Task { await store.loadTransactions(discardingLocalChanges: true) }
+                        }
+                        pendingYear = nil
+                    }
+                    Button("Cancelar", role: .cancel) { pendingYear = nil }
+                } message: {
+                    Text("Tus cambios locales se perderán. Puedes guardarlos antes de recargar.")
+                }
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button { Task { await store.saveChanges() } } label: { Image(systemName: "square.and.arrow.down") }
@@ -229,6 +247,16 @@ struct MainView: View {
         .sheet(isPresented: $showingAdd) { AddTransactionView() }
         .sheet(isPresented: $showServerSettings) { ServerSettingsView().presentationDetents([.medium]) }
     }
+    private func selectYear(_ target: Int) {
+        if store.hasUnsavedChanges {
+            pendingYear = target
+            showDiscardAlert = true
+        } else {
+            store.year = target
+            Task { await store.loadTransactions() }
+        }
+    }
+
 }
 
 struct MetricCard: View {
