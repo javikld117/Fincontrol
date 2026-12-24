@@ -49,6 +49,24 @@ final class FinControlTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(SpanishFormat.parseMoney("1.234,50")), 1_234.5, accuracy: 0.001)
     }
 
+
+    func testRequestsFailUntilAUserHTTPSURLIsConfigured() async throws {
+        UserDefaults.standard.removeObject(forKey: "userConfiguredServerURL")
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [StubURLProtocol.self]
+        let client = APIClient(session: URLSession(configuration: configuration))
+        XCTAssertFalse(client.isConfigured)
+
+        do {
+            _ = try await client.isAuthenticated()
+            XCTFail("No debe usarse un servidor predeterminado.")
+        } catch let error as APIClientError {
+            guard case .serverNotConfigured = error else {
+                return XCTFail("Se esperaba exigir una URL HTTPS propia.")
+            }
+        }
+    }
+
     func testServerRequiresHTTPS() throws {
         let client = try makeClient()
         XCTAssertThrowsError(try client.setBaseURL("http://server.example"))
