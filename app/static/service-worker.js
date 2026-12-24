@@ -15,6 +15,6 @@ self.addEventListener("fetch", event => {
     return;
   }
   if (SHELL.includes(url.pathname)) {
-    event.respondWith(caches.match(request).then(cached => cached || fetch(request)));
+    event.respondWith(caches.match(url.origin + url.pathname).then(cached => cached || fetch(request)));
   }
 });
