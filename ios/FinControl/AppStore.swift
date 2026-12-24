@@ -42,6 +42,7 @@ final class AppStore: ObservableObject {
     @Published var isLoading = false
     @Published var errorMessage: String?
     @Published var requiresReload = false
+    @Published var requiresDeleteAllConfirmation = false
     @Published var serverURL = APIClient.shared.baseURL
 
     private let api = APIClient.shared
@@ -152,6 +153,7 @@ final class AppStore: ObservableObject {
             originalTransactions = sorted
             hasCompleteServerSnapshot = true
             requiresReload = false
+            requiresDeleteAllConfirmation = false
             errorMessage = nil
         } catch {
             hasCompleteServerSnapshot = false
@@ -180,11 +182,16 @@ final class AppStore: ObservableObject {
         transactions.remove(atOffsets: offsets)
     }
 
-    func saveChanges() async {
+    func saveChanges(confirmDeleteAll: Bool = false) async {
         guard canSave else {
             errorMessage = "Recarga los movimientos del año antes de guardar."
             return
         }
+        if !originalTransactions.isEmpty && transactions.isEmpty && !confirmDeleteAll {
+            requiresDeleteAllConfirmation = true
+            return
+        }
+        requiresDeleteAllConfirmation = false
         if demoMode {
             if let data = try? JSONEncoder().encode(transactions) {
                 UserDefaults.standard.set(data, forKey: demoStorageKey)
@@ -204,7 +211,7 @@ final class AppStore: ObservableObject {
         }
 
         do {
-            let saved = try await api.synchronize(year: year, expected: expected, transactions: desired)
+            let saved = try await api.synchronize(year: year, expected: expected, transactions: desired, confirmDeleteAll: confirmDeleteAll)
             let sorted = Self.sorted(saved)
             transactions = sorted
             originalTransactions = sorted
