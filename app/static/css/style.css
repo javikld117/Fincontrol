@@ -1869,3 +1869,8 @@ body.investment-mode .app-header {
     display: inline-block;
     flex-shrink: 0;
 }
+
+
+/* PWA y controles táctiles */
+.pwa-install{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:1100;border:0;border-radius:999px;background:#14233b;color:#fff;padding:11px 17px;font:600 13px inherit;box-shadow:0 8px 24px #101a3040;cursor:pointer}.pwa-install[hidden]{display:none}.auth-links a[href="/demo.html"]{font-weight:700;color:var(--accent,#2bb98a)}
+@media(max-width:768px){html{scroll-behavior:smooth}body{padding-bottom:env(safe-area-inset-bottom)}button,input,select,textarea{touch-action:manipulation}.modal-content{max-width:calc(100vw - 24px);max-height:calc(100vh - 28px);overflow:auto}.pwa-install{right:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:10px 14px;font-size:12px}}
