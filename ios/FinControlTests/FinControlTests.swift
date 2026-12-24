@@ -53,7 +53,7 @@ final class FinControlTests: XCTestCase {
         XCTAssertThrowsError(try client.setBaseURL("http://server.example"))
         XCTAssertNoThrow(try client.setBaseURL("https://my-server.example"))
         XCTAssertEqual(client.baseURL, "https://my-server.example")
-        UserDefaults.standard.removeObject(forKey: "serverURL")
+        UserDefaults.standard.removeObject(forKey: "userConfiguredServerURL")
     }
 
     func testAuthenticationRoutesAndJSONSchemas() async throws {
@@ -80,7 +80,7 @@ final class FinControlTests: XCTestCase {
         let second = try XCTUnwrap(requests[1].httpBody)
         let secondJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: second) as? [String: String])
         XCTAssertEqual(secondJSON["code"], "123456")
-        UserDefaults.standard.removeObject(forKey: "serverURL")
+        UserDefaults.standard.removeObject(forKey: "userConfiguredServerURL")
     }
 
     func testMovementURLsAndConflictSafePayload() async throws {
@@ -110,7 +110,7 @@ final class FinControlTests: XCTestCase {
         XCTAssertEqual((payload["expected"] as? [[String: Any]])?.count, 1)
         XCTAssertEqual((payload["transactions"] as? [[String: Any]])?.count, 2)
         XCTAssertEqual(payload["confirm_delete_all"] as? Bool, false)
-        UserDefaults.standard.removeObject(forKey: "serverURL")
+        UserDefaults.standard.removeObject(forKey: "userConfiguredServerURL")
     }
 
     @MainActor
@@ -141,11 +141,11 @@ final class FinControlTests: XCTestCase {
             XCTFail("Un conflicto del servidor no debe aceptarse como guardado.")
         } catch let error as APIClientError {
             guard case .conflict(let message) = error else {
-                return XCTFail("Se esperaba un error de conflicto, llegó: \\(error)")
+                return XCTFail("Se esperaba un error de conflicto, llegó: \(error)")
             }
             XCTAssertTrue(message.contains("cambiaron"))
         }
-        UserDefaults.standard.removeObject(forKey: "serverURL")
+        UserDefaults.standard.removeObject(forKey: "userConfiguredServerURL")
     }
 
     private func makeClient() throws -> APIClient {
