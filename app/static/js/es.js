@@ -241,12 +241,12 @@
     const translate = (value) => {
         let result = value;
         for (const [source, target] of translations) {
-            const needle = source.toLocaleLowerCase("pt-BR");
+            const needle = source.toLocaleLowerCase("es-ES");
             if (needle === target.toLocaleLowerCase("es")) continue;
-            let index = result.toLocaleLowerCase("pt-BR").indexOf(needle);
+            let index = result.toLocaleLowerCase("es-ES").indexOf(needle);
             while (index !== -1) {
                 result = result.slice(0, index) + target + result.slice(index + source.length);
-                index = result.toLocaleLowerCase("pt-BR").indexOf(needle, index + target.length);
+                index = result.toLocaleLowerCase("es-ES").indexOf(needle, index + target.length);
             }
         }
         return result;
