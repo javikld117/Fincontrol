@@ -64,7 +64,7 @@ final class APIClient {
     init(session: URLSession = .shared) { self.session = session }
 
     var baseURL: String {
-        UserDefaults.standard.string(forKey: "serverURL") ?? ""
+        UserDefaults.standard.string(forKey: "userConfiguredServerURL") ?? ""
     }
 
     var isConfigured: Bool { !baseURL.isEmpty }
@@ -78,7 +78,7 @@ final class APIClient {
               components.query == nil, components.fragment == nil else {
             throw APIClientError.invalidURL
         }
-        UserDefaults.standard.set(cleaned, forKey: "serverURL")
+        UserDefaults.standard.set(cleaned, forKey: "userConfiguredServerURL")
     }
 
     private func makeURL(_ path: String, queryItems: [URLQueryItem] = []) throws -> URL {
