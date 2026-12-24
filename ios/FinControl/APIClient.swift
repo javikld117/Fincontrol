@@ -61,15 +61,15 @@ final class APIClient {
         return base.appending(path: path)
     }
 
-    private func send<Body: Encodable, Output: Decodable>(
-        _ path: String, method: String = "GET", body: Body? = nil, as: Output.Type
+    private func send<Output: Decodable>(
+        _ path: String, method: String = "GET", body: Data? = nil, as: Output.Type
     ) async throws -> Output {
         var request = URLRequest(url: try makeURL(path))
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let body {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            request.httpBody = try JSONEncoder().encode(body)
+            request.httpBody = body
         }
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw APIClientError.emptyResponse }
@@ -82,12 +82,12 @@ final class APIClient {
 
     func loginStepOne(username: String, password: String) async throws {
         struct Body: Encodable { let username: String; let password: String }
-        let _: APIMessage = try await send("/api/auth/login/step1", method: "POST", body: Body(username: username, password: password), as: APIMessage.self)
+        let _: APIMessage = try await send("/api/auth/login/step1", method: "POST", body: try JSONEncoder().encode(Body(username: username, password: password)), as: APIMessage.self)
     }
 
     func loginStepTwo(username: String, code: String) async throws {
         struct Body: Encodable { let username: String; let code: String }
-        let _: APIMessage = try await send("/api/auth/login/step2", method: "POST", body: Body(username: username, code: code), as: APIMessage.self)
+        let _: APIMessage = try await send("/api/auth/login/step2", method: "POST", body: try JSONEncoder().encode(Body(username: username, code: code)), as: APIMessage.self)
     }
 
     func isAuthenticated() async throws -> Bool {
@@ -97,7 +97,7 @@ final class APIClient {
 
     func logout() async {
         struct Empty: Encodable {}
-        let _: APIMessage? = try? await send("/api/auth/logout", method: "POST", body: Empty(), as: APIMessage.self)
+        let _: APIMessage? = try? await send("/api/auth/logout", method: "POST", body: (try? JSONEncoder().encode(Empty())) ?? Data(), as: APIMessage.self)
     }
 
     func transactions(year: Int) async throws -> [TransactionRecord] {
@@ -106,6 +106,6 @@ final class APIClient {
     }
 
     func save(_ transactions: [TransactionInput], year: Int) async throws -> [TransactionRecord] {
-        try await send("/api/transactions/bulk-save?ano=\(year)", method: "POST", body: transactions, as: [TransactionRecord].self)
+        try await send("/api/transactions/bulk-save?ano=\(year)", method: "POST", body: try JSONEncoder().encode(transactions), as: [TransactionRecord].self)
     }
 }
