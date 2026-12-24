@@ -69,7 +69,7 @@ final class FinControlTests: XCTestCase {
         try await client.loginStepOne(username: "persona@example.es", password: "example-password")
         try await client.loginStepTwo(username: "persona@example.es", code: "123456")
 
-        XCTAssertEqual(requests.map { $0.url?.path }, [
+        XCTAssertEqual(requests.map { $0.url?.path ?? "" }, [
             "/api/auth/login/step1",
             "/api/auth/login/step2"
         ])
@@ -110,7 +110,7 @@ final class FinControlTests: XCTestCase {
         let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
         XCTAssertEqual((payload["expected"] as? [[String: Any]])?.count, 1)
         XCTAssertEqual((payload["transactions"] as? [[String: Any]])?.count, 2)
-        XCTAssertEqual(payload["confirm_delete_all"] as? Bool, false)
+        XCTAssertFalse(try XCTUnwrap(payload["confirm_delete_all"] as? Bool))
         UserDefaults.standard.removeObject(forKey: "userConfiguredServerURL")
     }
 
