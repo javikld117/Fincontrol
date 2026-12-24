@@ -99,13 +99,11 @@ final class FinControlTests: XCTestCase {
         _ = try await client.synchronize(year: 2026, expected: [existing], transactions: [existing, created])
 
         XCTAssertEqual(requests[0].url?.path, "/api/transactions")
-        XCTAssertEqual(URLComponents(url: try XCTUnwrap(requests[0].url), resolvingAgainstBaseURL: false)?.queryItems, [
-            URLQueryItem(name: "ano", value: "2026")
-        ])
+        let listQuery = try XCTUnwrap(URLComponents(url: try XCTUnwrap(requests[0].url), resolvingAgainstBaseURL: false)?.queryItems)
+        XCTAssertEqual(listQuery, [URLQueryItem(name: "ano", value: "2026")])
         XCTAssertEqual(requests[1].url?.path, "/api/transactions/sync")
-        XCTAssertEqual(URLComponents(url: try XCTUnwrap(requests[1].url), resolvingAgainstBaseURL: false)?.queryItems, [
-            URLQueryItem(name: "ano", value: "2026")
-        ])
+        let syncQuery = try XCTUnwrap(URLComponents(url: try XCTUnwrap(requests[1].url), resolvingAgainstBaseURL: false)?.queryItems)
+        XCTAssertEqual(syncQuery, [URLQueryItem(name: "ano", value: "2026")])
         let body = try XCTUnwrap(requests[1].httpBody)
         let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
         XCTAssertEqual((payload["expected"] as? [[String: Any]])?.count, 1)
