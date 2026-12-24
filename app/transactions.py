@@ -32,6 +32,25 @@ class TransacaoResponse(TransacaoCreate):
         from_attributes = True
 
 
+class TransacaoSyncItem(BaseModel):
+    # id=None crea un movimiento; un id existente actualiza ese movimiento.
+    id: Optional[int] = None
+    mes: int
+    item: str
+    tipo: str
+    categoria: str
+    valor: float
+    pago: bool
+
+
+class TransacaoSyncRequest(BaseModel):
+    # Snapshot exacto que recibió el cliente antes de editar. Se compara antes
+    # de escribir para detectar cambios remotos y evitar borrar datos recientes.
+    expected: List[TransacaoSyncItem]
+    transactions: List[TransacaoSyncItem]
+    confirm_delete_all: bool = False
+
+
 # --- Schemas para Settings (tipos e categorias) ---
 
 class TipoCreate(BaseModel):
@@ -218,6 +237,98 @@ def salvar_transacoes(
     username: str = Depends(verificar_autenticacao),
 ):
     return bulk_save_transacoes_por_ano(db, ano, transacoes, username)
+
+
+@router.post("/sync", response_model=List[TransacaoResponse])
+def sincronizar_transacoes(
+    ano: int,
+    payload: TransacaoSyncRequest,
+    db: Session = Depends(get_db),
+    username: str = Depends(verificar_autenticacao),
+):
+    """Actualiza el año solo si el snapshot del cliente sigue vigente.
+
+    A diferencia de /bulk-save (que reemplaza todos los registros del año),
+    este endpoint compara los datos cargados por el cliente con el estado
+    actual y responde 409 si otra sesión los cambió.
+    """
+    user = get_user_by_username(db, username)
+    if not user:
+        raise HTTPException(status_code=401, detail="Sesión no válida.")
+
+    if any(not math.isfinite(item.valor) for item in payload.expected + payload.transactions):
+        raise HTTPException(status_code=422, detail="Los importes deben ser finitos.")
+
+    expected_ids = [item.id for item in payload.expected]
+    if any(item_id is None for item_id in expected_ids) or len(set(expected_ids)) != len(expected_ids):
+        raise HTTPException(status_code=422, detail="El snapshot enviado no es válido.")
+
+    desired_ids = [item.id for item in payload.transactions if item.id is not None]
+    if len(set(desired_ids)) != len(desired_ids):
+        raise HTTPException(status_code=422, detail="Hay movimientos duplicados en la solicitud.")
+
+    def snapshot(rows):
+        return {
+            row.id: (
+                row.mes, row.item, row.tipo, row.categoria,
+                round(float(row.valor), 8), bool(row.pago),
+            )
+            for row in rows
+        }
+
+    current = get_transacoes_por_ano(db, ano, username)
+    expected_by_id = {
+        item.id: (
+            item.mes, item.item, item.tipo, item.categoria,
+            round(float(item.valor), 8), bool(item.pago),
+        )
+        for item in payload.expected
+    }
+    if snapshot(current) != expected_by_id:
+        raise HTTPException(
+            status_code=409,
+            detail="Los movimientos cambiaron en el servidor. Recarga el año antes de guardar.",
+        )
+    if current and not payload.transactions and not payload.confirm_delete_all:
+        raise HTTPException(
+            status_code=422,
+            detail="La solicitud eliminaría todos los movimientos. Confirma la eliminación explícitamente.",
+        )
+
+    current_by_id = {row.id: row for row in current if row.id > 0}
+    desired_existing_ids = {item.id for item in payload.transactions if item.id is not None and item.id > 0}
+    if not desired_existing_ids.issubset(current_by_id):
+        raise HTTPException(status_code=409, detail="La solicitud contiene movimientos que ya no existen.")
+
+    # El snapshot incluye, para años futuros sin registros, filas virtuales
+    # heredadas del año anterior. Solo se modifican/eliminan filas persistidas.
+    persisted = db.query(Transacao).filter(
+        Transacao.ano == ano,
+        Transacao.owner_id == user.id,
+    ).all()
+    persisted_by_id = {row.id: row for row in persisted}
+
+    for row in persisted:
+        if row.id not in desired_existing_ids:
+            db.delete(row)
+
+    for item in payload.transactions:
+        if item.id is not None and item.id > 0:
+            row = persisted_by_id.get(item.id)
+            if row is None:
+                raise HTTPException(status_code=409, detail="Un movimiento ya no existe.")
+        else:
+            row = Transacao(ano=ano, owner_id=user.id)
+            db.add(row)
+        row.mes = item.mes
+        row.item = item.item.strip()
+        row.tipo = item.tipo.strip()
+        row.categoria = item.categoria.strip()
+        row.valor = item.valor
+        row.pago = item.pago
+
+    db.commit()
+    return get_transacoes_por_ano(db, ano, username)
 
 
 @router.get("/download")
