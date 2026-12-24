@@ -15,7 +15,12 @@
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- Versão dos assets para cache-busting: incremente manualmente ao deploy (ex: v1 -> v2) -->
-    <link rel="stylesheet" href="css/style.css?v=54">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#101a30">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="/icons/icon.svg">
+    <link rel="stylesheet" href="css/style.css?v=55">
 </head>
 
 <body>
@@ -67,6 +72,8 @@
                         <a href="#" id="link-go-register">Criar Conta</a>
                         <span style="color: var(--text-muted)">|</span>
                         <a href="#" id="link-go-reset">Esqueci a Senha</a>
+                        <span style="color: var(--text-muted)">|</span>
+                        <a href="/demo.html">Probar demo</a>
                     </div>
                 </div>
             </div>
@@ -975,8 +982,9 @@
     </div>
 
     <!-- Scripts da Aplicação -->
-    <script src="js/app.js?v=54"></script>
-    <script src="js/es.js?v=1"></script>
+    <script src="js/app.js?v=55"></script>
+    <script src="js/es.js?v=2"></script>
+    <script src="js/pwa.js?v=1"></script>
 </body>
 
 </html>
