@@ -351,7 +351,7 @@ struct AddTransactionView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Guardar") {
                         let value = SpanishFormat.parseMoney(amount) ?? 0
-                        store.add(TransactionInput(ano: store.year, mes: month, item: item, tipo: type, categoria: category, valor: value, pago: paid))
+                        store.add(TransactionSyncItem(id: nil, mes: month, item: item, tipo: type, categoria: category, valor: value, pago: paid))
                         dismiss()
                     }
                     .disabled(item.trimmingCharacters(in: .whitespaces).isEmpty || amount.isEmpty)
