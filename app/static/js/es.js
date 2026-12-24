@@ -154,6 +154,7 @@
         let result = value;
         for (const [source, target] of translations) {
             const needle = source.toLocaleLowerCase("pt-BR");
+            if (needle === target.toLocaleLowerCase("es")) continue;
             let index = result.toLocaleLowerCase("pt-BR").indexOf(needle);
             while (index !== -1) {
                 result = result.slice(0, index) + target + result.slice(index + source.length);
