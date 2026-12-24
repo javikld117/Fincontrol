@@ -46,7 +46,7 @@ final class FinControlTests: XCTestCase {
         XCTAssertEqual(store.balance, 1_124.85, accuracy: 0.001)
         XCTAssertEqual(SpanishFormat.locale.identifier, "es_ES")
         XCTAssertEqual(AppStore.monthNames.count, 12)
-        XCTAssertEqual(AppStore.monthNames.first, "Enero")
+        XCTAssertEqual(AppStore.monthNames.first ?? "", "Enero")
         XCTAssertTrue(SpanishFormat.money(1234.5).contains("€"))
         XCTAssertEqual(try XCTUnwrap(SpanishFormat.parseMoney("1.234,50")), 1_234.5, accuracy: 0.001)
     }
@@ -118,10 +118,10 @@ final class FinControlTests: XCTestCase {
         let created = TransactionSyncItem(id: nil, mes: 3, item: "Compra", tipo: "Despesa", categoria: "Hogar", valor: 25.5, pago: false)
         _ = try await client.synchronize(year: 2026, expected: [existing], transactions: [existing, created])
 
-        XCTAssertEqual(requests[0].url?.path, "/api/transactions")
+        XCTAssertEqual(requests[0].url?.path ?? "", "/api/transactions")
         let listQuery = try XCTUnwrap(URLComponents(url: try XCTUnwrap(requests[0].url), resolvingAgainstBaseURL: false)?.queryItems)
         XCTAssertEqual(listQuery, [URLQueryItem(name: "ano", value: "2026")])
-        XCTAssertEqual(requests[1].url?.path, "/api/transactions/sync")
+        XCTAssertEqual(requests[1].url?.path ?? "", "/api/transactions/sync")
         let syncQuery = try XCTUnwrap(URLComponents(url: try XCTUnwrap(requests[1].url), resolvingAgainstBaseURL: false)?.queryItems)
         XCTAssertEqual(syncQuery, [URLQueryItem(name: "ano", value: "2026")])
         let body = try XCTUnwrap(requests[1].httpBody)
@@ -181,13 +181,13 @@ final class FinControlTests: XCTestCase {
         XCTAssertTrue(store.requiresDeleteAllConfirmation)
         XCTAssertEqual(store.transactions.count, 0)
         let savedBeforeConfirmation = try? JSONDecoder().decode([TransactionRecord].self, from: XCTUnwrap(UserDefaults.standard.data(forKey: "demoTransactions")))
-        XCTAssertEqual(savedBeforeConfirmation?.count, count)
+        XCTAssertEqual(savedBeforeConfirmation?.count ?? -1, count)
 
         await store.saveChanges(confirmDeleteAll: true)
         XCTAssertFalse(store.requiresDeleteAllConfirmation)
         XCTAssertEqual(store.transactions.count, 0)
         let savedAfterConfirmation = try? JSONDecoder().decode([TransactionRecord].self, from: XCTUnwrap(UserDefaults.standard.data(forKey: "demoTransactions")))
-        XCTAssertEqual(savedAfterConfirmation?.count, 0)
+        XCTAssertEqual(savedAfterConfirmation?.count ?? -1, 0)
         UserDefaults.standard.removeObject(forKey: "demoTransactions")
     }
 
