@@ -66,10 +66,21 @@ final class AppStore: ObservableObject {
     var expenses: Double { summary.expenses }
     var balance: Double { summary.balance }
 
-    static let monthNames: [String] = [
-        "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
-        "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
-    ]
+    static let monthNames: [String] = {
+        let calendar = Calendar(identifier: .gregorian)
+        let formatter = DateFormatter()
+        formatter.locale = SpanishFormat.locale
+        formatter.calendar = calendar
+        formatter.dateFormat = "LLLL"
+        return (1...12).compactMap { month in
+            var components = DateComponents()
+            components.year = 2024
+            components.month = month
+            components.day = 1
+            guard let date = calendar.date(from: components) else { return nil }
+            return formatter.string(from: date).capitalized(with: SpanishFormat.locale)
+        }
+    }()
 
     func restoreSession() async {
         guard api.isConfigured, !isAuthenticated else { return }
