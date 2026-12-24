@@ -1538,7 +1538,7 @@ function propagarValores() {
         return;
     }
 
-    if (!confirm(`Deseja propagar os valores maiores que R$ 0,00 de ${mesFiltrado} para os meses seguintes (onde o valor for R$ 0,00)?`)) {
+    if (!confirm(`Deseja propagar os valores maiores que 0,00 € de ${mesFiltrado} para os meses seguintes (onde o valor for 0,00 €)?`)) {
         return;
     }
 
@@ -1674,7 +1674,7 @@ function exibirLoading(visivel) {
 }
 
 function formatarMoeda(valor) {
-    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor);
+    return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(valor);
 }
 
 function boolValue(val) {
@@ -2397,7 +2397,7 @@ function atualizarGraficoMensal(transacoes) {
                             let label = context.dataset.label || '';
                             if (label) label += ': ';
                             if (context.parsed.y !== null) {
-                                label += new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(context.parsed.y);
+                                label += new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(context.parsed.y);
                             }
                             return label;
                         }
@@ -2417,7 +2417,7 @@ function atualizarGraficoMensal(transacoes) {
                         color: corTextoSecundarioTema(),
                         font: { family: 'system-ui, sans-serif' },
                         callback: function(value) {
-                            return 'R$ ' + value.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+                            return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(value);
                         }
                     }
                 }
@@ -2532,7 +2532,7 @@ function atualizarGraficosDetalhamento(transacoes, tipoSelecionado, apenasPagos,
                             const val = context.parsed.x;
                             const total = context.dataset.data.reduce((sum, dataValue) => sum + (typeof dataValue === 'number' ? dataValue : 0), 0);
                             const percent = total ? (val / total) * 100 : 0;
-                            return ' ' + new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val) + ' (' + percent.toFixed(1) + '%)';
+                            return ' ' + new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(val) + ' (' + percent.toFixed(1) + '%)';
                         }
                     }
                 }
@@ -2612,7 +2612,7 @@ function atualizarGraficosDetalhamento(transacoes, tipoSelecionado, apenasPagos,
                             const value = context.parsed.x;
                             const total = context.dataset.data.reduce((sum, dataValue) => sum + (typeof dataValue === 'number' ? dataValue : 0), 0);
                             const percent = total ? (value / total) * 100 : 0;
-                            return ' ' + new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value) + ' (' + percent.toFixed(1) + '%)';
+                            return ' ' + new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(value) + ' (' + percent.toFixed(1) + '%)';
                         }
                     }
                 }
@@ -2761,14 +2761,14 @@ function renderInvestmentPortfolio() {
 
         if (deltaLatest !== null && deltaLatest !== undefined && lastDate) {
             const d = new Date(lastDate);
-            const dataRef = d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+            const dataRef = d.toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit" });
             const signal = deltaLatest >= 0 ? "+" : "";
             const seta = deltaLatest >= 0 ? "▲ " : "▼ ";
             deltaLatestEl.textContent = `${seta}${signal}${formatNumber(deltaLatest, 2)}% (vs. ${dataRef})`;
             deltaLatestEl.style.color = deltaLatest >= 0 ? "var(--color-receita, #009e73)" : "var(--color-despesa, #d55e00)";
-            deltaLatestEl.title = `Última consulta do dia anterior: ${d.toLocaleString("pt-BR")}`;
+            deltaLatestEl.title = `Última consulta do dia anterior: ${d.toLocaleString("es-ES")}`;
             if (yieldEl) {
-                yieldEl.title += ` | Última consulta do dia anterior: ${d.toLocaleString("pt-BR")}`;
+                yieldEl.title += ` | Última consulta do dia anterior: ${d.toLocaleString("es-ES")}`;
             }
         } else {
             deltaLatestEl.textContent = "Sem consulta anterior";
@@ -2778,7 +2778,7 @@ function renderInvestmentPortfolio() {
     }
 
     const updatedAt = investmentPortfolio?.last_updated ? new Date(investmentPortfolio.last_updated) : null;
-    setText("inv-last-updated", updatedAt ? `Última consulta: ${updatedAt.toLocaleString("pt-BR")}` : "Cotações ainda não carregadas.");
+    setText("inv-last-updated", updatedAt ? `Última consulta: ${updatedAt.toLocaleString("es-ES")}` : "Cotações ainda não carregadas.");
 
     const tbody = document.getElementById("inv-tbody");
     if (!tbody) return;
@@ -3121,7 +3121,7 @@ function setText(id, value) {
 }
 
 function formatNumber(value, digits = 2) {
-    return new Intl.NumberFormat("pt-BR", {
+    return new Intl.NumberFormat("es-ES", {
         minimumFractionDigits: digits,
         maximumFractionDigits: digits
     }).format(value || 0);
@@ -3202,7 +3202,7 @@ function renderizarEvolucao() {
 
     const labels = dados.map(d => {
         const dt = new Date(d.recorded_at);
-        return dt.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit" });
+        return dt.toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "2-digit" });
     });
 
     // Plugin pré-atentivo: destaca o último ponto com etiquetas de valor imediato
@@ -4641,7 +4641,7 @@ function exibirInsight(tipo, data) {
     if (dateEl && data.created_at) {
         try {
             const d = new Date(data.created_at);
-            dateEl.textContent = `Última atualização: ${d.toLocaleString('pt-BR')}`;
+            dateEl.textContent = `Última atualização: ${d.toLocaleString('es-ES')}`;
         } catch (e) {
             dateEl.textContent = '';
         }

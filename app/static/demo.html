@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101a30">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Demo · FinControl</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/icon.svg">
+  <link rel="stylesheet" href="/css/demo.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="/demo.html" aria-label="FinControl demo">
+        <span class="brand-mark">F</span><span>FinControl</span><span class="demo-pill">DEMO</span>
+      </a>
+      <a class="exit-demo" href="/">Ir al acceso <span aria-hidden="true">↗</span></a>
+    </header>
+    <section class="intro">
+      <div>
+        <p class="eyebrow">ESPACIO DE PRUEBA</p>
+        <h1>Tu dinero, más claro.</h1>
+        <p class="intro-copy">Prueba ingresos, gastos y saldos con datos ficticios. Todo se guarda solo en este dispositivo.</p>
+      </div>
+      <div class="month-chip"><span class="live-dot"></span> Este mes · <span id="month-label"></span></div>
+    </section>
+    <section class="summary-grid" aria-label="Resumen financiero">
+      <article class="summary-card balance-card"><div class="card-top"><span>Saldo disponible</span><span class="icon-bubble">↗</span></div><strong id="balance-value">—</strong><small>Ingresos menos gastos</small></article>
+      <article class="summary-card"><div class="card-top"><span>Ingresos</span><span class="mini-icon income-icon">↑</span></div><strong id="income-value">—</strong><small id="income-count">—</small></article>
+      <article class="summary-card"><div class="card-top"><span>Gastos</span><span class="mini-icon expense-icon">↓</span></div><strong id="expense-value">—</strong><small id="expense-count">—</small></article>
+    </section>
+    <section class="content-grid">
+      <div class="panel transactions-panel">
+        <div class="section-heading"><div><p class="eyebrow">ACTIVIDAD</p><h2>Movimientos recientes</h2></div><span class="entry-count" id="entry-count">0 movimientos</span></div>
+        <div class="transaction-list" id="transaction-list"></div>
+        <div class="empty-state" id="empty-state" hidden><span>✦</span><p>Aún no hay movimientos.</p><small>Añade el primero con el formulario.</small></div>
+      </div>
+      <div class="panel add-panel">
+        <div class="section-heading"><div><p class="eyebrow">NUEVO REGISTRO</p><h2>Añadir movimiento</h2></div><span class="plus-mark">＋</span></div>
+        <form id="transaction-form">
+          <label for="concept">Concepto</label><input id="concept" name="concept" placeholder="Ej. Compra semanal" maxlength="60" required>
+          <div class="form-row"><div><label for="type">Tipo</label><select id="type" name="type"><option value="expense">Gasto</option><option value="income">Ingreso</option></select></div><div><label for="amount">Importe (€)</label><input id="amount" name="amount" inputmode="decimal" type="number" min="0.01" step="0.01" placeholder="0,00" required></div></div>
+          <label for="category">Categoría</label><select id="category" name="category"><option>Hogar</option><option>Alimentación</option><option>Transporte</option><option>Salario</option><option>Ocio</option><option>Otros</option></select>
+          <button class="primary-button" type="submit"><span>＋</span> Añadir movimiento</button>
+        </form>
+        <div class="save-state" id="save-state" role="status"><span class="save-dot"></span> Datos de ejemplo listos</div>
+      </div>
+    </section>
+    <footer><span>FinControl Demo</span><span>Los cambios se guardan en este dispositivo</span><button id="reset-demo" type="button">Restaurar demo</button></footer>
+  </main>
+  <script src="/js/demo-domain.js"></script><script src="/js/demo.js"></script>
+</body>
+</html>

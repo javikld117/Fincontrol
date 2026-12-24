@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "FinControl — control financiero",
+  "short_name": "FinControl",
+  "description": "Control privado de ingresos, gastos y saldos",
+  "lang": "es-ES",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f7fb",
+  "theme_color": "#101a30",
+  "icons": [
+    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

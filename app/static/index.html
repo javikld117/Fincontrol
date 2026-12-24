@@ -15,7 +15,12 @@
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- Versão dos assets para cache-busting: incremente manualmente ao deploy (ex: v1 -> v2) -->
-    <link rel="stylesheet" href="css/style.css?v=54">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#101a30">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="/icons/icon.svg">
+    <link rel="stylesheet" href="css/style.css?v=55">
 </head>
 
 <body>
@@ -67,6 +72,8 @@
                         <a href="#" id="link-go-register">Criar Conta</a>
                         <span style="color: var(--text-muted)">|</span>
                         <a href="#" id="link-go-reset">Esqueci a Senha</a>
+                        <span style="color: var(--text-muted)">|</span>
+                        <a href="/demo.html">Probar demo</a>
                     </div>
                 </div>
             </div>
@@ -410,7 +417,7 @@
                         <div class="metric-icon income"><i class="fa-solid fa-sack-dollar"></i></div>
                         <div class="metric-info">
                             <span class="metric-label">Patrimônio Total</span>
-                            <h2 class="metric-value" id="inv-total">R$ 0,00</h2>
+                            <h2 class="metric-value" id="inv-total">0,00 €</h2>
                             <span id="inv-total-yield" class="metric-delta" style="font-size:0.9rem;" title=""></span>
                             <span id="inv-total-delta-latest" class="metric-delta" style="font-size:0.9rem;"
                                 title=""></span>
@@ -526,8 +533,8 @@
                     </div>
                 </div>
                 <div class="investment-summary">
-                    <span>Total sugerido: <strong id="inv-suggested-total">R$ 0,00</strong></span>
-                    <span>Sobra: <strong id="inv-suggested-leftover">R$ 0,00</strong></span>
+                    <span>Total sugerido: <strong id="inv-suggested-total">0,00 €</strong></span>
+                    <span>Sobra: <strong id="inv-suggested-leftover">0,00 €</strong></span>
                 </div>
                 <div class="table-container investment-table-wrap">
                     <table class="interactive-table investment-table">
@@ -975,8 +982,9 @@
     </div>
 
     <!-- Scripts da Aplicação -->
-    <script src="js/app.js?v=54"></script>
-    <script src="js/es.js?v=1"></script>
+    <script src="js/app.js?v=55"></script>
+    <script src="js/es.js?v=2"></script>
+    <script src="js/pwa.js?v=1"></script>
 </body>
 
 </html>
