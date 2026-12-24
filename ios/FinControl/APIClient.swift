@@ -36,6 +36,19 @@ private struct AuthStatus: Decodable { let authenticated: Bool }
 private struct APIMessage: Decodable { let success: Bool? }
 private struct APIError: Decodable { let detail: String? }
 
+private func spanishMessage(_ message: String) -> String {
+    let translations = [
+        "Usuário ou senha incorretos.": "El usuario o la contraseña no son correctos.",
+        "Usuário não encontrado.": "No se encontró el usuario.",
+        "Código de autenticação inválido.": "El código de autenticación no es válido.",
+        "Token de acesso inválido ou ausente.": "La sesión no es válida o ha caducado.",
+        "Sessão expirada.": "La sesión ha caducado.",
+        "Muitas tentativas. Tente novamente mais tarde.": "Demasiados intentos. Prueba de nuevo más tarde.",
+        "A nova senha deve ter no mínimo 8 caracteres.": "La nueva contraseña debe tener al menos 8 caracteres."
+    ]
+    return translations[message] ?? message
+}
+
 enum APIClientError: LocalizedError {
     case serverNotConfigured
     case invalidURL
@@ -110,8 +123,9 @@ final class APIClient {
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw APIClientError.emptyResponse }
         guard (200..<300).contains(http.statusCode) else {
-            let message = (try? JSONDecoder().decode(APIError.self, from: data).detail)
+            let rawMessage = (try? JSONDecoder().decode(APIError.self, from: data).detail)
                 ?? "No se pudo completar la solicitud (\(http.statusCode))."
+            let message = spanishMessage(rawMessage)
             if http.statusCode == 409 { throw APIClientError.conflict(message) }
             throw APIClientError.server(message)
         }
