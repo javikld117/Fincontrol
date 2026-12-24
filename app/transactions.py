@@ -48,6 +48,7 @@ class TransacaoSyncRequest(BaseModel):
     # de escribir para detectar cambios remotos y evitar borrar datos recientes.
     expected: List[TransacaoSyncItem]
     transactions: List[TransacaoSyncItem]
+    confirm_delete_all: bool = False
 
 
 # --- Schemas para Settings (tipos e categorias) ---
@@ -283,6 +284,11 @@ def sincronizar_transacoes(
         raise HTTPException(
             status_code=409,
             detail="Los movimientos cambiaron en el servidor. Recarga el año antes de guardar.",
+        )
+    if current and not payload.transactions and not payload.confirm_delete_all:
+        raise HTTPException(
+            status_code=422,
+            detail="La solicitud eliminaría todos los movimientos. Confirma la eliminación explícitamente.",
         )
 
     current_by_id = {row.id: row for row in current if row.id > 0}
