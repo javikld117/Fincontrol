@@ -46,7 +46,7 @@ final class FinControlTests: XCTestCase {
         XCTAssertEqual(store.balance, 1_124.85, accuracy: 0.001)
         XCTAssertEqual(SpanishFormat.locale.identifier, "es_ES")
         XCTAssertTrue(SpanishFormat.money(1234.5).contains("€"))
-        XCTAssertEqual(SpanishFormat.parseMoney("1.234,50"), 1_234.5)
+        XCTAssertEqual(try XCTUnwrap(SpanishFormat.parseMoney("1.234,50")), 1_234.5, accuracy: 0.001)
     }
 
     func testServerRequiresHTTPS() throws {
@@ -155,17 +155,21 @@ final class FinControlTests: XCTestCase {
         UserDefaults.standard.removeObject(forKey: "demoTransactions")
         let store = AppStore()
         store.enterDemo()
+        await store.saveChanges()
         let count = store.transactions.count
         store.remove(at: IndexSet(integersIn: 0..<count))
         await store.saveChanges()
 
         XCTAssertTrue(store.requiresDeleteAllConfirmation)
         XCTAssertEqual(store.transactions.count, 0)
-        XCTAssertNotNil(UserDefaults.standard.data(forKey: "demoTransactions"))
+        let savedBeforeConfirmation = try? JSONDecoder().decode([TransactionRecord].self, from: XCTUnwrap(UserDefaults.standard.data(forKey: "demoTransactions")))
+        XCTAssertEqual(savedBeforeConfirmation?.count, count)
 
         await store.saveChanges(confirmDeleteAll: true)
         XCTAssertFalse(store.requiresDeleteAllConfirmation)
         XCTAssertEqual(store.transactions.count, 0)
+        let savedAfterConfirmation = try? JSONDecoder().decode([TransactionRecord].self, from: XCTUnwrap(UserDefaults.standard.data(forKey: "demoTransactions")))
+        XCTAssertEqual(savedAfterConfirmation?.count, 0)
         UserDefaults.standard.removeObject(forKey: "demoTransactions")
     }
 
