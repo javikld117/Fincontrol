@@ -59,7 +59,7 @@ final class AppStore: ObservableObject {
     private let demoStorageKey = "demoTransactions"
 
     var canSave: Bool { demoMode || (isAuthenticated && hasCompleteServerSnapshot && !isLoading) }
-    var canEdit: Bool { demoMode || (isAuthenticated && hasCompleteServerSnapshot) }
+    var canEdit: Bool { demoMode || (isAuthenticated && hasCompleteServerSnapshot && !isLoading) }
     var hasUnsavedChanges: Bool { transactions != originalTransactions }
     var summary: FinancialSummary { FinancialSummary.calculate(transactions) }
     var income: Double { summary.income }
