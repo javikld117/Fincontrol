@@ -81,6 +81,9 @@ final class FinControlTests: XCTestCase {
         var requests: [URLRequest] = []
         StubURLProtocol.handler = { request in
             requests.append(request)
+            if request.url?.path == "/api/auth/status" {
+                return (200, Data(#"{"authenticated":true,"is_admin":false,"google_oauth_enabled":false}"#.utf8))
+            }
             return (200, Data(#"{"success":true,"message":"ok"}"#.utf8))
         }
         defer { StubURLProtocol.handler = nil }
@@ -88,12 +91,15 @@ final class FinControlTests: XCTestCase {
         let client = try makeClient()
         try await client.loginStepOne(username: "persona@example.es", password: "example-password")
         try await client.loginStepTwo(username: "persona@example.es", code: "123456")
+        let authenticated = try await client.isAuthenticated()
 
+        XCTAssertTrue(authenticated)
         XCTAssertEqual(requests.map { $0.url?.path ?? "" }, [
             "/api/auth/login/step1",
-            "/api/auth/login/step2"
+            "/api/auth/login/step2",
+            "/api/auth/status"
         ])
-        XCTAssertEqual(requests.map { $0.httpMethod ?? "" }, ["POST", "POST"])
+        XCTAssertEqual(requests.map { $0.httpMethod ?? "" }, ["POST", "POST", "GET"])
         let first = try XCTUnwrap(requests[0].httpBody)
         let firstJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: first) as? [String: String])
         XCTAssertEqual(firstJSON["username"], "persona@example.es")
