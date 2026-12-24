@@ -152,6 +152,12 @@ final class AppStore: ObservableObject {
                     copy.ano = year
                     return copy
                 }
+            } else if discardingLocalChanges {
+                transactions = originalTransactions.map { record in
+                    var copy = record
+                    copy.ano = year
+                    return copy
+                }
             }
             originalTransactions = transactions
             errorMessage = nil
