@@ -99,6 +99,7 @@ struct MainView: View {
     @EnvironmentObject private var store: AppStore
     @State private var showingAdd = false
     @State private var tab = 0
+    @State private var showServerSettings = false
 
     var body: some View {
         TabView(selection: $tab) {
@@ -131,7 +132,7 @@ struct MainView: View {
                         }
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Saldo del año").font(.subheadline).foregroundStyle(.secondary)
-                            Text(store.balance, format: .currency(code: "EUR"))
+                            Text(store.balance, format: .currency(code: "BRL"))
                                 .font(.system(size: 30, weight: .bold, design: .rounded))
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -187,7 +188,7 @@ struct MainView: View {
                 Form {
                     Section("Servidor") {
                         Text(store.serverURL).font(.footnote)
-                        Button("Cambiar servidor") { showingAdd = false }
+                        Button("Cambiar servidor") { showServerSettings = true }
                             .foregroundStyle(.teal)
                     }
                     Section {
@@ -201,6 +202,7 @@ struct MainView: View {
         }
         .tint(.teal)
         .sheet(isPresented: $showingAdd) { AddTransactionView() }
+        .sheet(isPresented: $showServerSettings) { ServerSettingsView().presentationDetents([.medium]) }
     }
 }
 
