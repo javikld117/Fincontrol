@@ -51,7 +51,7 @@ struct LoginView: View {
                 if let error = store.errorMessage {
                     Text(error).font(.footnote).foregroundStyle(.red)
                 }
-                Button("Configurar servidor: \(URL(string: store.serverURL)?.host ?? "URL")") { showServer = true }
+                Button(store.serverURL.isEmpty ? "Configurar mi servidor HTTPS" : "Cambiar servidor HTTPS") { showServer = true }
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 Button("Probar la app en modo demo") { store.enterDemo() }
