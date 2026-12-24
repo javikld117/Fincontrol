@@ -45,7 +45,7 @@ struct LoginView: View {
                     Button(action: submitPassword) {
                         label("Continuar")
                     }
-                    .disabled(email.isEmpty || password.isEmpty || store.isLoading)
+                    .disabled(email.isEmpty || password.isEmpty || store.serverURL.isEmpty || store.isLoading)
                 }
 
                 if let error = store.errorMessage {
@@ -54,6 +54,16 @@ struct LoginView: View {
                 Button("Configurar servidor: \(URL(string: store.serverURL)?.host ?? "URL")") { showServer = true }
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                Button("Probar la app en modo demo") { store.enterDemo() }
+                    .fontWeight(.semibold)
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(Color.teal.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
+                    .foregroundStyle(.teal)
+                if store.serverURL.isEmpty {
+                    Text("Para conectar tus datos, configura una URL HTTPS propia. El modo demo funciona sin servidor.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
                 Spacer()
             }
             .padding(28)
@@ -132,7 +142,7 @@ struct MainView: View {
                         }
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Saldo del año").font(.subheadline).foregroundStyle(.secondary)
-                            Text(store.balance, format: .currency(code: "BRL"))
+                            Text(SpanishFormat.money(store.balance))
                                 .font(.system(size: 30, weight: .bold, design: .rounded))
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -147,7 +157,19 @@ struct MainView: View {
                         ForEach(Array(store.transactions.prefix(5))) { transaction in
                             TransactionRow(transaction: transaction)
                         }
-                        if let error = store.errorMessage { Text(error).font(.footnote).foregroundStyle(.red) }
+                        if store.demoMode {
+                            Label("Modo demostración · datos ficticios", systemImage: "sparkles")
+                                .font(.footnote).foregroundStyle(.teal)
+                        }
+                        if let error = store.errorMessage {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text(error).font(.footnote).foregroundStyle(.red)
+                                if store.requiresReload {
+                                    Button("Recargar datos del servidor") { Task { await store.loadTransactions() } }
+                                        .font(.footnote.weight(.semibold))
+                                }
+                            }
+                        }
                     }
                     .padding(20)
                 }
@@ -156,6 +178,8 @@ struct MainView: View {
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button { Task { await store.saveChanges() } } label: { Image(systemName: "square.and.arrow.down") }
+                            .disabled(!store.canSave)
+                            .disabled(!store.canSave)
                             .accessibilityLabel("Guardar cambios")
                     }
                 }
@@ -187,9 +211,10 @@ struct MainView: View {
             NavigationStack {
                 Form {
                     Section("Servidor") {
-                        Text(store.serverURL).font(.footnote)
-                        Button("Cambiar servidor") { showServerSettings = true }
+                        Text(store.serverURL.isEmpty ? "No configurado" : store.serverURL).font(.footnote)
+                        Button("Configurar servidor HTTPS") { showServerSettings = true }
                             .foregroundStyle(.teal)
+                        if store.demoMode { Text("Modo demo: los cambios se guardan solo en este iPhone.") }
                     }
                     Section {
                         Button("Cerrar sesión", role: .destructive) { Task { await store.logout() } }
@@ -214,7 +239,7 @@ struct MetricCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title).font(.subheadline).foregroundStyle(.secondary)
-            Text(value, format: .currency(code: "EUR"))
+            Text(SpanishFormat.money(value))
                 .font(.system(size: 21, weight: .bold, design: .rounded))
                 .minimumScaleFactor(0.7)
                 .lineLimit(1)
@@ -241,7 +266,7 @@ struct TransactionRow: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 3) {
-                Text(transaction.valor, format: .currency(code: "EUR")).font(.subheadline.weight(.semibold))
+                Text(SpanishFormat.money(transaction.valor)).font(.subheadline.weight(.semibold))
                 Text(transaction.pago ? "Pagado" : "Pendiente").font(.caption).foregroundStyle(transaction.pago ? .teal : .secondary)
             }
         }
@@ -305,9 +330,9 @@ struct ServerSettingsView: View {
         NavigationStack {
             Form {
                 Section("Dirección del servidor") {
-                    TextField("https://fincontrol.ejemplo.com", text: $value)
+                    TextField("https://tu-servidor.example", text: $value)
                         .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
-                    Text("Usa la dirección HTTPS donde está publicado FinControl.")
+                    Text("Introduce la URL HTTPS de tu propio servidor FinControl. No se envían datos hasta que lo configures.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 if let error { Text(error).foregroundStyle(.red) }
