@@ -7,7 +7,8 @@
   install.className = "pwa-install";
   install.textContent = "Instalar";
   install.setAttribute("aria-label", "Instalar FinControl en este dispositivo");
-  install.hidden = true;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.navigator.standalone;
+  install.hidden = !ios;
   document.body.appendChild(install);
   let promptEvent;
   window.addEventListener("beforeinstallprompt", event => {
@@ -21,9 +22,8 @@
       await promptEvent.userChoice;
       promptEvent = null;
       install.hidden = true;
-    } else {
-      install.textContent = "Añadir desde Compartir";
-      window.setTimeout(() => { install.textContent = "Instalar"; }, 3500);
+    } else if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {
+      window.alert("Para instalar FinControl, pulsa Compartir y elige «Añadir a pantalla de inicio».");
     }
   });
 })();
