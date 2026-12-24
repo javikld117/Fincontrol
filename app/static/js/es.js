@@ -5,6 +5,10 @@
         ["Saldo Projetado do Mês", "Saldo previsto del mes"],
         ["Saldo Efetivo do Mês", "Saldo realizado del mes"],
         ["Evolução Mensal de Lançamentos", "Evolución mensual de movimientos"],
+        ["Sem min/máx", "Sin mín./máx."],
+        ["Média (12 meses)", "Media (12 meses)"],
+        ["Mediana", "Mediana"],
+        ["Saldo", "Saldo"],
         ["Proporção por Categoria", "Distribución por categoría"],
         ["Detalhamento Econômico", "Análisis financiero"],
         ["Carteira de Investimento", "Cartera de inversión"],
@@ -67,6 +71,17 @@
         ["Todas", "Todas"],
         ["Adicionar linha", "Añadir fila"],
         ["Lançamentos", "Movimientos"],
+        ["lançamento", "movimiento"],
+        ["lançamentos", "movimientos"],
+        ["Confirmar", "Confirmar"],
+        ["Atualizando", "Actualizando"],
+        ["Nenhum ativo", "Ningún activo"],
+        ["Nenhuma categoria", "Ninguna categoría"],
+        ["Adicionar novo", "Añadir nuevo"],
+        ["Valor total", "Importe total"],
+        ["Mês seguinte", "Mes siguiente"],
+        ["mês anterior", "mes anterior"],
+        ["Tudo", "Todo el periodo"],
         ["Gerenciar", "Gestionar"],
         ["Configurações", "Configuración"],
         ["Painel de Controle", "Panel de control"],
@@ -137,7 +152,7 @@
 
     const translate = (value) => {
         let result = value;
-        for (const [source, target] of translations) result = result.split(source).join(target);
+        for (const [source, target] of translations) result = result.replace(new RegExp(source.replace(/[.*+?^{}()|[\\]\\]/g, "\\\\for (const [source, target] of translations) result = result.split(source).join(target);"), "gi"), target);
         return result;
     };
 
